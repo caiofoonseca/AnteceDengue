@@ -1,0 +1,37 @@
+{
+  "aviso": "ILUSTRAÇÃO do vazamento de informação do k-fold aleatório em série temporal. Não é usada para selecionar modelo e não usa o conjunto de teste.",
+  "modelo": "RandomForest",
+  "dados": {
+    "inicio": "2015-03-01",
+    "fim": "2025-02-02",
+    "linhas": 48692,
+    "teste_usado": false
+  },
+  "limiares": [
+    0.0,
+    1.0
+  ],
+  "kfold_aleatorio": {
+    "f1_por_fold": [
+      0.6188177453052245,
+      0.6232982647907932,
+      0.6189975791216177,
+      0.6220767692745595,
+      0.6268190854835205
+    ],
+    "f1_media": 0.6220018887951431
+  },
+  "cv_temporal_janela_expansiva": {
+    "f1_por_fold": [
+      0.44351598462304626,
+      0.6135741226049966,
+      0.6369337359900943,
+      0.5632708023737804,
+      0.6139341076615435
+    ],
+    "f1_media_folds_2_a_5": 0.6069281921576037,
+    "f1_media_folds_2_a_5_do_experimento_03": 0.6144941147213941
+  },
+  "otimismo_por_vazamento": 0.015073696637539324,
+  "leitura": "O k-fold aleatório dá F1-macro 0.622 contra 0.607 da CV temporal (diferença +0.015). Aqui o otimismo é pequeno porque o RandomForest final é bastante regularizado (min_samples_leaf alto); mesmo assim o k-fold aleatório coloca semanas vizinhas do mesmo bairro no treino e na validação e esconde a variação entre períodos (desvio entre folds: 0.003 no aleatório contra 0.027 no temporal, folds 2 a 5). Por isso a seleção usa só a CV temporal."
+}

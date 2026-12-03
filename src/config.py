@@ -45,6 +45,7 @@ FINAL_TEST_PATH = REPORTS_DIR / "teste_final.json"
 EXP_BASELINE = "01-baseline"
 EXP_COMPARE = "02-comparacao-modelos"
 EXP_TUNING = "03-otimizacao-hiperparametros"
+EXP_ILLUSTRATION = "06-ilustracao-kfold-aleatorio"
 MLFLOW_MODEL_NAME = "antecedengue-risk-classifier"
 
 MQTT_TOPIC = "antecedengue/estacoes/+/leituras"
