@@ -96,3 +96,7 @@ O Claude Code implementou `src/predict_live.py` (clima da estação simulada + c
 ### 03/12/2026: auditoria contra a especificação de AM
 
 O Claude Code auditou o repositório contra a especificação: tornou o `docker compose up` o comando único (sem perfis, com seed do MLflow antes da API e serviço `sensor-agg`), moveu o publicador para `embedded/`, criou `GET /operacao` e o bloco Operação do dashboard, o experimento 06 (k-fold aleatório como ilustração, sem usar o teste) e a figura de estabilidade por fold; executou o notebook de EDA, testou o download com refresh do portal em diretório temporário (13 arquivos idênticos aos já usados) e atualizou a documentação e os testes.
+
+### 03/12/2026: identificação, licença e artefatos do MLflow
+
+O Claude Code incluiu no README a identificação (integrantes e site informados pelo grupo), a descrição, a estrutura de pastas e as licenças; criou o `LICENSE` (MIT); corrigiu o nome do professor; e criou `src/mlflow_artefatos.py` para anexar artefatos existentes ao MLflow sem retreinar, com o mesmo registro no `seed-mlflow`.

@@ -1,6 +1,35 @@
 # AnteceDengue
 Previsão de risco de dengue por bairro do Recife (ML + MLOps) — Projeto G15, CESAR School
 
+## Identificação
+
+- **Solução:** AnteceDengue.
+- **Integrantes (nome e GitHub):** Caio Fonseca (@caiofoonseca), Artur Souto Maior (@ArturSouto), Erick Belo (@7RICK0), Rodrigo Leal (@Rodrigo1m), Eduardo Roma (@Duduroma), Lui Manso (@luivazmanso7), Guilherme Alencar (@GuilhermeAlencar22).
+- **Site do projeto (Google Sites):** https://sites.google.com/cesar.school/g15antecedengue?usp=sharing
+
+## Descrição da solução
+
+O AnteceDengue classifica, para cada um dos 94 bairros do Recife, o risco de dengue da **semana seguinte** (baixo, médio ou alto) a partir de casos confirmados passados e clima, e mostra o resultado num dashboard. Um modelo RandomForest é treinado e avaliado com validação cronológica (sem vazar o futuro), registrado no MLflow, e servido por uma API FastAPI. Uma estação simulada publica no MQTT dados da API Open-Meteo, que o pipeline grava no Postgres, agrega por semana e usa numa inferência ao vivo de demonstração; o Airflow agenda a atualização semanal. O índice de risco (0 a 100) é de ordenação, não calibrado, e não é diagnóstico. Mais detalhes no [site do projeto](https://sites.google.com/cesar.school/g15antecedengue?usp=sharing).
+
+**Executar (comando único):** `python scripts/setup_env.py` e depois `docker compose up --build -d` (detalhes em "Docker Compose (comando único: pilha completa)" abaixo). Dashboard em http://localhost:8501.
+
+## Estrutura de pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/` | configuração, dados, features, rótulos, validação, modelos, treino, inferência (em lote e ao vivo), projeção sazonal |
+| `api/` | API FastAPI (endpoints, esquemas e acesso a dados) |
+| `app/` | dashboard Streamlit |
+| `dags/` | DAGs do Airflow (dados, semanal e treino) |
+| `embedded/` | publicador da estação simulada (Open-Meteo via MQTT); não há hardware |
+| `docker/`, `docker-compose.yml`, `Dockerfile*` | infraestrutura (Mosquitto, Postgres, MLflow, Airflow) |
+| `notebooks/` | análise exploratória (`01_eda.ipynb`) |
+| `reports/` | métricas, relatórios e figuras (`reports/figuras/`) |
+| `models/` | modelo final (`best_model.joblib`) e metadados |
+| `data/` | dados brutos (não versionados) e processados |
+| `docs/` | dados, uso de IA e rastreabilidade dos requisitos de ML |
+| `scripts/`, `config/`, `tests/` | utilitários, configuração das estações e testes |
+
 ## Como rodar localmente
 
 Requer Python 3.11.
@@ -41,6 +70,10 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 Saídas: `reports/metricas_comparacao.csv` (experimento 02), `reports/metricas_baseline.csv` (experimento 01), `reports/importancia_rf.csv` e figuras em `reports/figuras/`. Os experimentos treinam no treino e avaliam na validação; o conjunto de teste fica bloqueado em código (`TestSetLocked`).
 
+### Artefatos no MLflow sem retreinar
+
+`python -m src.mlflow_artefatos` anexa ao run `modelo-final` (experimento 03) o classification report do teste (montado só da matriz de confusão já salva em `reports/teste_final.json`), o gap treino x validação, a estabilidade por fold, a matriz de confusão, a ROC, a importância das features e `model_meta.json`, e cria o run `resumo-comparacao` no experimento 02 (só artefatos). Não retreina nem reavalia o teste. O `seed-mlflow` do compose registra os mesmos arquivos no MLflow do compose.
+
 ### Ilustração: k-fold aleatório x CV temporal (experimento 06)
 
 `python -m src.ilustracao_kfold` calcula o F1-macro do RandomForest final com `StratifiedKFold` embaralhado sobre treino + validação (nunca o teste) e compara com a CV de janela expansiva nos mesmos dados. É só ilustração do vazamento do futuro, não é usada para selecionar modelo; fica no MLflow como `06-ilustracao-kfold-aleatorio` e em `reports/ilustracao_kfold.json` e `reports/figuras/ilustracao_kfold_vs_temporal.png`. Resultado: F1-macro 0,622 no k-fold aleatório contra 0,607 na CV temporal (folds 2 a 5), diferença de +0,015: o otimismo é pequeno porque o modelo é bastante regularizado, mas o k-fold aleatório esconde a variação entre períodos (desvio entre folds 0,003 contra 0,027). `python -m src.figura_estabilidade_cv` gera `reports/figuras/cv_estabilidade_folds.png` a partir de `reports/busca_*.csv` (sem treinar nada).
@@ -72,7 +105,7 @@ Grava `data/processed/predictions_latest.csv` (um bairro por linha, ordenado por
 
 ## Estação simulada: Open-Meteo, MQTT e agregação semanal
 
-Não há sensor físico nem ESP32 (indicacao de Daniel Bezerra, 25/11/2026): a aquisição é uma **estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT**. Fluxo: API Open-Meteo -> publicador (`embedded/sim_publisher.py`, `--source api`, padrão) -> MQTT/Mosquitto -> ingestor -> Postgres -> `sensor_weekly` -> `data/processed/sensor_semanal.csv`. Sensores reais ficam como trabalho futuro. São 8 estações simuladas (`recife-001` a `recife-008`: BOA VIAGEM, VARZEA, BOA VISTA, CASA FORTE, IPUTINGA, PINA, AFOGADOS e IBURA), com coordenadas do centroide de cada bairro calculado a partir de `app/assets/bairros.geojson`; cada estação faz no máximo 1 consulta por minuto à Open-Meteo.
+Não há sensor físico nem ESP32 (indicação do professor Diego Bezerra, 25/11/2026): a aquisição é uma **estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT**. Fluxo: API Open-Meteo -> publicador (`embedded/sim_publisher.py`, `--source api`, padrão) -> MQTT/Mosquitto -> ingestor -> Postgres -> `sensor_weekly` -> `data/processed/sensor_semanal.csv`. Sensores reais ficam como trabalho futuro. São 8 estações simuladas (`recife-001` a `recife-008`: BOA VIAGEM, VARZEA, BOA VISTA, CASA FORTE, IPUTINGA, PINA, AFOGADOS e IBURA), com coordenadas do centroide de cada bairro calculado a partir de `app/assets/bairros.geojson`; cada estação faz no máximo 1 consulta por minuto à Open-Meteo.
 
 As leituras NÃO entram no treino nem na previsão oficial (`predictions_latest.csv`). Elas alimentam o dashboard e uma **inferência ao vivo de demonstração** (`python -m src.predict_live`, tarefa `inferencia_ao_vivo` do DAG semanal, `GET /predictions/live`): o champion recebe os casos da última semana do painel real e o clima semanal da estação simulada. É demonstração do pipeline, não previsão operacional (escala de clima diferente da do treino e semana base de casos defasada). Rastreabilidade dos requisitos de ML: `docs/REQUISITOS_ML.md`. A precipitação da Open-Meteo vem de modelo/reanálise, não é observação, e a API gratuita é só para uso não comercial. **Weather data by [Open-Meteo.com](https://open-meteo.com)** (CC BY 4.0).
 
@@ -173,3 +206,12 @@ powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 [-Airflow]
 scripts/demo.sh [--airflow]
 ```
 Para derrubar: `scripts\demo.ps1 -Down` (mantém os dados) ou `-Down -Volumes` (apaga os volumes); no bash, `scripts/demo.sh --down [--volumes]`.
+
+## Licenças
+
+- **Código:** MIT (arquivo `LICENSE`).
+- **Dados de casos de dengue** (Portal de Dados Abertos do Recife) e **GeoJSON dos limites de bairros:** ODbL.
+- **Open-Meteo:** CC BY 4.0, crédito obrigatório: **Weather data by [Open-Meteo.com](https://open-meteo.com)** (a precipitação é de modelo/reanálise; a API gratuita é só para uso não comercial).
+- **InfoDengue** (temperatura e umidade): citado como Fiocruz/FGV; a licença dos dados não foi localizada.
+
+Detalhes e fontes em `docs/DADOS.md`.
