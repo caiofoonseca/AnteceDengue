@@ -13,7 +13,6 @@ x-airflow: &airflow
     dockerfile: Dockerfile.airflow
   image: antecedengue-airflow:latest
   restart: unless-stopped
-  profiles: ["airflow"]
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
@@ -144,6 +143,8 @@ services:
         condition: service_healthy
       mlflow:
         condition: service_healthy
+      seed-mlflow:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 15s
@@ -178,14 +179,31 @@ services:
 
   sensor-sim:
     <<: *app
-    profiles: ["demo"]
-    command: ["python", "scripts/sim_publisher.py", "--host", "mosquitto", "--source", "api", "--backfill-dias", "80",
+    command: ["python", "embedded/sim_publisher.py", "--host", "mosquitto", "--source", "api", "--backfill-dias", "80",
               "--interval", "60"]
     depends_on:
       mosquitto:
         condition: service_healthy
       ingestor:
         condition: service_healthy
+    networks: [dados]
+
+  sensor-agg:
+    <<: *app
+    command: ["sh", "-c", "while true; do python -m src.sensor_agg; python -m src.predict_live; sleep 600; done"]
+    environment:
+      DATABASE_URL: *db-url
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./models:/app/models:ro
+      - ./data/processed:/app/data/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      seed-mlflow:
+        condition: service_completed_successfully
     networks: [dados]
 
   export-sensor:
@@ -204,7 +222,6 @@ services:
 
   seed-mlflow:
     <<: *app
-    profiles: ["init"]
     restart: "no"
     command: ["python", "scripts/seed_mlflow.py"]
     environment:

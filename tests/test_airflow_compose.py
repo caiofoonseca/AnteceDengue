@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
 
 
-def test_servicos_do_airflow_no_perfil_proprio():
+def test_servicos_do_airflow_sobem_no_comando_unico():
     servicos = COMPOSE["services"]
     for nome in ("airflow-init", "airflow-webserver", "airflow-scheduler"):
-        assert servicos[nome]["profiles"] == ["airflow"], nome
+        assert "profiles" not in servicos[nome], nome
     assert "healthcheck" in servicos["airflow-webserver"] and "healthcheck" in servicos["airflow-scheduler"]
     assert all(p.startswith("127.0.0.1:") for p in servicos["airflow-webserver"]["ports"])
     ambiente = servicos["airflow-webserver"]["environment"]

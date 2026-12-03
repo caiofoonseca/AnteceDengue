@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from scripts import seed_mlflow, sim_publisher
+from embedded import sim_publisher
+from scripts import seed_mlflow
 from src import config
 from src.ingest_mqtt import parse_payload
 
@@ -30,9 +31,10 @@ def test_servicos_do_compose_e_perfis():
     servicos = COMPOSE["services"]
     base = {"mosquitto", "postgres", "mlflow", "ingestor", "api", "dashboard"}
     assert base <= set(servicos)
-    assert servicos["sensor-sim"]["profiles"] == ["demo"]
-    assert servicos["seed-mlflow"]["profiles"] == ["init"]
-    assert servicos["trainer"]["profiles"] == ["train"]
+    for nome in ("sensor-sim", "seed-mlflow", "airflow-init", "airflow-webserver", "airflow-scheduler"):
+        assert "profiles" not in servicos[nome], nome
+    assert servicos["api"]["depends_on"]["seed-mlflow"]["condition"] == "service_completed_successfully"
+    assert servicos["trainer"]["profiles"] == ["train"] and servicos["export-sensor"]["profiles"] == ["export"]
     for nome in base:
         assert "healthcheck" in servicos[nome], nome
     assert "--final" not in json.dumps(servicos["trainer"]["command"])
@@ -41,7 +43,7 @@ def test_servicos_do_compose_e_perfis():
 def test_dependencias_esperam_servico_saudavel():
     for servico in COMPOSE["services"].values():
         for nome, dep in servico.get("depends_on", {}).items():
-            esperado = "service_completed_successfully" if nome == "airflow-init" else "service_healthy"
+            esperado = "service_completed_successfully" if nome in ("airflow-init", "seed-mlflow") else "service_healthy"
             assert dep["condition"] == esperado
 
 
