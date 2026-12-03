@@ -209,7 +209,7 @@ def test_coordenadas_ausentes_geram_erro_claro(tmp_path):
 
 
 def carregar_cli():
-    spec = importlib.util.spec_from_file_location("sim_publisher_cli", ROOT / "scripts" / "sim_publisher.py")
+    spec = importlib.util.spec_from_file_location("sim_publisher_cli", ROOT / "embedded" / "sim_publisher.py")
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo

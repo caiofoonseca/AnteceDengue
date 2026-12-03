@@ -4,7 +4,7 @@ Esta pasta não contém firmware. Por decisão do professor orientador (25/11/20
 
 A aquisição é uma estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT:
 
-- publicador: `src/api_publisher.py` e `scripts/sim_publisher.py` (`--source api`, padrão; `--source synthetic` é só fallback offline);
+- publicador: `embedded/sim_publisher.py` (CLI; `--source api`, padrão; `--source synthetic` é só fallback offline) com a lógica em `src/api_publisher.py`; `scripts/sim_publisher.py` é só um atalho de compatibilidade;
 - contrato do payload e tópico `antecedengue/estacoes/<station_id>/leituras` inalterados (ver CLAUDE.md);
 - estações e coordenadas em `config/stations_bairros.json`.
 

@@ -8,7 +8,7 @@ src/api_publisher.py. Weather data by Open-Meteo.com (https://open-meteo.com); a
 internet. Uma leitura em cada 15 sai fora da faixa de propósito, para exercitar a validação do ingestor.
 Nunca usar leituras sintéticas em resultado ou relatório.
 
-Uso: python scripts/sim_publisher.py --host mosquitto --source api --backfill-dias 7 --interval 60
+Uso: python embedded/sim_publisher.py --host mosquitto --source api --backfill-dias 7 --interval 60
 """
 import argparse
 import datetime as dt
