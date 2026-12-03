@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import joblib
 import pandas as pd
 
-from src import config
+from src import config, mlflow_artefatos
 from src.predict_batch import latest_features, select_features
 from src.tracking import Tracker
 
@@ -55,9 +55,18 @@ def seed_champion(tracker: Tracker, meta: dict, model_path: Path) -> str | None:
                              **flat_metrics("teste", {k: v for k, v in meta["test_metrics"].items()
                                                       if k != "f1_diff_ic95"})})
         tracker.log_dict(meta, "model_meta.json")
+        mlflow_artefatos.attach_final_files(tracker.log_artifact, already={"model_meta.json"})
         version = tracker.log_model(model, exemplo, config.MLFLOW_MODEL_NAME)
         tracker.set_alias(config.MLFLOW_MODEL_NAME, config.CHAMPION_ALIAS, version)
     return version
+
+
+def seed_comparison_summary() -> None:
+    summary = Tracker(config.EXP_COMPARE)
+    with summary.run(mlflow_artefatos.SUMMARY_RUN_NAME, {"origem": "seed", "finalidade": "resumo (somente artefatos)"}):
+        for arquivo in mlflow_artefatos.SUMMARY_FILES:
+            if arquivo.exists():
+                summary.log_artifact(arquivo)
 
 
 def champion_exists() -> bool:
@@ -85,6 +94,7 @@ def main(argv=None) -> None:
     n = seed_comparison(tracker, config.REPORTS_DIR / "metricas_comparacao.csv")
     log.info("%d modelos otimizados registrados no experimento %s", n, config.EXP_TUNING)
     version = seed_champion(tracker, meta, config.MODEL_PATH)
+    seed_comparison_summary()
     log.info("%s versão %s com alias %s (teste não reavaliado)", config.MLFLOW_MODEL_NAME, version,
              config.CHAMPION_ALIAS)
 
