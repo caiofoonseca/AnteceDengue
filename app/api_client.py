@@ -51,6 +51,9 @@ class ApiClient:
     def health(self) -> dict:
         return self.get("/health")
 
+    def operacao(self) -> dict:
+        return self.get("/operacao")
+
     def model(self) -> dict:
         return self.get("/model")
 

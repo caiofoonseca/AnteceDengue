@@ -3,18 +3,20 @@
 Os endpoints só falam com a classe Repository. Para trocar o CSV por uma tabela no Postgres, basta
 reescrever os métodos daqui, sem mexer nos endpoints.
 """
+import datetime as dt
 import difflib
 import json
 import logging
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.engine import Engine
 
 from src import config
 from src.bairros import normalize_name
-from src.db import init_db, load_latest_predictions, load_live_predictions, normalize_database_url, sensor_weekly
+from src.db import (init_db, load_latest_predictions, load_live_predictions, normalize_database_url, predictions,
+                    predictions_live, sensor_readings, sensor_weekly)
 
 log = logging.getLogger("api.repository")
 
@@ -112,6 +114,30 @@ class Repository:
         if df.empty:
             raise LiveUnavailable("Ainda não há inferência ao vivo: rode python -m src.predict_live (ou o DAG semanal).")
         return df
+
+    def operation(self, agora: dt.datetime | None = None) -> dict:
+        """Indicadores de funcionamento: leituras da estação, previsões gravadas e semana mais recente agregada."""
+        agora = agora or dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+        desde = agora - dt.timedelta(hours=24)
+        try:
+            if not self._tables_ready:
+                init_db(self.engine)
+                self._tables_ready = True
+            with self.engine.connect() as conn:
+                valida = sensor_readings.c.is_valid.is_(True)
+                ultima = conn.execute(select(func.max(sensor_readings.c.ts)).where(valida)).scalar()
+                total = conn.execute(select(func.count()).select_from(sensor_readings).where(valida)).scalar()
+                invalidas = conn.execute(select(func.count()).select_from(sensor_readings).where(~valida)).scalar()
+                ultimas_24h = conn.execute(select(func.count()).select_from(sensor_readings).where(
+                    valida, sensor_readings.c.ts >= desde)).scalar()
+                semana = conn.execute(select(func.max(sensor_weekly.c.week_start))).scalar()
+                lote = conn.execute(select(func.max(predictions.c.generated_at))).scalar()
+                vivo = conn.execute(select(func.max(predictions_live.c.generated_at))).scalar()
+        except Exception as erro:
+            raise SensorDbUnavailable(f"Banco indisponível ({type(erro).__name__}).") from erro
+        return {"ultima_leitura_utc": ultima, "leituras_validas_total": int(total or 0),
+                "leituras_invalidas_total": int(invalidas or 0), "leituras_validas_24h": int(ultimas_24h or 0),
+                "ultima_semana_agregada": semana, "ultima_previsao_em_lote_em": lote, "ultima_inferencia_ao_vivo_em": vivo}
 
     def predictions_available(self) -> bool:
         return self.predictions_path.exists() or self._predictions_from_db() is not None

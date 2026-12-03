@@ -253,7 +253,7 @@ def test_aviso_de_versao_diferente_do_sklearn(ambiente, tmp_path, caplog):
 def test_openapi_lista_endpoints_e_descreve_risk_score(client):
     esquema = client.get("/openapi.json").json()
     assert set(esquema["paths"]) == {"/health", "/model", "/predictions/latest", "/bairros", "/bairros/{bairro}",
-                                     "/predict", "/sensor/weekly", "/projecao/2026", "/predictions/live"}
+                                     "/predict", "/sensor/weekly", "/projecao/2026", "/predictions/live", "/operacao"}
     campos = esquema["components"]["schemas"]["PredictionItem"]["properties"]
     assert "NÃO é uma probabilidade" in campos["risk_score"]["description"]
     assert "calibrado" in campos["risk_score"]["description"]
@@ -286,3 +286,23 @@ def test_predictions_live_devolve_aviso_e_colunas_do_clima(ambiente):
         top1 = c.get("/predictions/live", params={"top": 1}).json()
     assert corpo["aviso"].startswith("DEMONSTRAÇÃO") and corpo["semana_clima"] == "2026-11-15"
     assert corpo["total"] == 3 and corpo["predictions"][0]["n_semanas_clima"] == 10 and top1["total"] == 1
+
+
+def test_operacao_conta_leituras_validas_das_ultimas_24h(ambiente):
+    from src.db import insert_reading
+
+    base, loaded, _ = ambiente
+    repo = make_repo(base, com_sensor=False)
+    agora = dt.datetime(2026, 11, 26, 12, 0)
+    leitura = {"station_id": "recife-001", "latitude": -8.1, "longitude": -34.9, "temperature_c": 28.0,
+               "relative_humidity": 70.0, "rainfall_mm": 0.0, "battery_voltage": 4.0, "is_valid": True,
+               "invalid_reason": None, "raw_payload": "{}"}
+    insert_reading(repo.engine, {**leitura, "ts": agora - dt.timedelta(hours=1)})
+    insert_reading(repo.engine, {**leitura, "ts": agora - dt.timedelta(hours=30)})
+    insert_reading(repo.engine, {**leitura, "ts": agora - dt.timedelta(hours=2), "is_valid": False})
+    op = repo.operation(agora)
+    assert op["leituras_validas_24h"] == 1 and op["leituras_validas_total"] == 2 and op["leituras_invalidas_total"] == 1
+    assert op["ultima_leitura_utc"] == agora - dt.timedelta(hours=1)
+    with TestClient(create_app(loaded, repo)) as c:
+        corpo = c.get("/operacao").json()
+    assert corpo["modelo"] == "RandomForest" and corpo["status"] == "ok" and corpo["semana_base_previsao"] is not None

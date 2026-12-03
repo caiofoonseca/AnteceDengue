@@ -82,13 +82,20 @@ class FakeResponse:
         return self._corpo
 
 
+OPERACAO = {"status": "ok", "modelo": "RandomForest", "versao_modelo": "1", "origem_modelo": "MLflow Registry",
+            "ultima_leitura_utc": "2026-11-26T17:24:44", "leituras_validas_24h": 192, "leituras_validas_total": 15480,
+            "leituras_invalidas_total": 3, "ultima_semana_agregada": "2026-11-22",
+            "ultima_previsao_em_lote_em": "2026-11-24T09:00:00", "ultima_inferencia_ao_vivo_em": None,
+            "semana_base_previsao": "2025-08-17"}
+
+
 def live_payload():
     itens = [dict(p, semana_clima="2026-11-15", n_semanas_clima=10) for p in prediction_payload()["predictions"]]
     return {"aviso": "DEMONSTRAÇÃO: teste.", "week_start": "2025-08-17", "target_week": "2025-08-24",
             "semana_clima": "2026-11-15", "total": len(itens), "predictions": itens}
 
 
-def instalar_api(monkeypatch, sensor=SENSOR_ITEMS, predicoes=True, fora_do_ar=False, projecao=True, ao_vivo=True):
+def instalar_api(monkeypatch, sensor=SENSOR_ITEMS, predicoes=True, fora_do_ar=False, projecao=True, ao_vivo=True, operacao=True):
     chamadas = []
 
     def falso_get(url, params=None, timeout=None):
@@ -118,6 +125,10 @@ def instalar_api(monkeypatch, sensor=SENSOR_ITEMS, predicoes=True, fora_do_ar=Fa
             if not projecao:
                 return FakeResponse(503, {"detail": "Projeção não encontrada."})
             return FakeResponse(200, projection_payload())
+        if caminho == "/operacao":
+            if not operacao:
+                return FakeResponse(503, {"detail": "Banco indisponível."})
+            return FakeResponse(200, OPERACAO)
         if caminho == "/predictions/live":
             if not ao_vivo:
                 return FakeResponse(503, {"detail": "Ainda não há inferência ao vivo."})
@@ -569,3 +580,19 @@ def test_aba_sensor_sem_inferencia_ao_vivo_explica(monkeypatch):
     at = rodar()
     assert not at.exception
     assert any("Ainda não há inferência ao vivo" in i.value for i in at.info)
+
+
+def test_bloco_operacao_mostra_indicadores(monkeypatch):
+    instalar_api(monkeypatch)
+    at = rodar()
+    assert not at.exception
+    textos = " ".join(m.value for m in at.markdown) + " ".join(s.value for s in at.subheader)
+    assert "Operação" in textos and "192" in textos and "26/11/2026 17:24" in textos
+    assert any("sem registro" in m.value for m in at.markdown)
+
+
+def test_bloco_operacao_com_banco_fora_avisa(monkeypatch):
+    instalar_api(monkeypatch, operacao=False)
+    at = rodar()
+    assert not at.exception
+    assert any("Indicadores de operação indisponíveis" in w.value for w in at.warning)

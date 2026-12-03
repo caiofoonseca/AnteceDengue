@@ -17,8 +17,17 @@ SENSOR_API_SOURCES = ("open-meteo", "openmeteo", "api")
 
 
 def format_date(valor) -> str:
-    """'2025-08-17' -> '17/08/2025'."""
+    """'2025-08-17' -> '17/08/2025'; sem valor, 'sem registro'."""
+    if valor is None or pd.isna(valor):
+        return "sem registro"
     return pd.to_datetime(valor).strftime("%d/%m/%Y")
+
+
+def format_datetime(valor) -> str:
+    """'2026-11-26T17:24:44' -> '26/11/2026 17:24'; sem valor, 'sem registro'."""
+    if valor is None or pd.isna(valor):
+        return "sem registro"
+    return pd.to_datetime(valor).strftime("%d/%m/%Y %H:%M")
 
 
 def weeks_notice(week_start, target_week) -> str:

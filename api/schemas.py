@@ -84,6 +84,21 @@ class LiveResponse(BaseModel):
     predictions: list[LiveItem]
 
 
+class OperacaoResponse(BaseModel):
+    status: str = Field(description="Mesmo valor de /health.")
+    modelo: str
+    versao_modelo: str | None = Field(description="Versão no MLflow Registry; nulo quando o modelo veio do arquivo.")
+    origem_modelo: str
+    ultima_leitura_utc: dt.datetime | None = Field(description="Instante (UTC) da leitura válida mais recente da estação.")
+    leituras_validas_24h: int = Field(description="Leituras válidas com instante nas últimas 24 horas.")
+    leituras_validas_total: int
+    leituras_invalidas_total: int
+    ultima_semana_agregada: dt.date | None = Field(description="Semana mais recente em sensor_weekly.")
+    ultima_previsao_em_lote_em: dt.datetime | None = Field(description="Quando a inferência em lote foi gravada no banco (UTC).")
+    ultima_inferencia_ao_vivo_em: dt.datetime | None = Field(description="Quando a inferência ao vivo foi gravada (UTC).")
+    semana_base_previsao: dt.date | None
+
+
 class BairrosResponse(BaseModel):
     total: int
     bairros: list[str]

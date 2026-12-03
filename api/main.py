@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.model_store import LoadedModel, ModelLoadError, load_champion
 from api.repository import (LiveUnavailable, PanelUnavailable, PredictionsUnavailable, ProjectionUnavailable, Repository,
                             SensorDbUnavailable)
-from api.schemas import (BairroDetail, LiveItem, LiveResponse, BairrosResponse, HealthResponse, ModelInfo, PredictionItem,
+from api.schemas import (OperacaoResponse, BairroDetail, LiveItem, LiveResponse, BairrosResponse, HealthResponse, ModelInfo, PredictionItem,
                          PredictionsResponse, PredictRequest, PredictResponse, PredictRow, ProjecaoItem,
                          ProjecaoResponse, SensorSemana,
                          SensorWeeklyResponse)
@@ -75,6 +75,25 @@ def create_app(loaded: LoadedModel | None = None, repository: Repository | None 
         return HealthResponse(status="ok" if sensor_ok and r.predictions_available() else "degradado",
                               model_loaded=m.model is not None, model_source=m.source, sensor_db=sensor_ok,
                               predictions_file=r.predictions_available())
+
+    @app.get("/operacao", response_model=OperacaoResponse, tags=["Estado"], summary="Indicadores de funcionamento",
+             description="Modelo em uso, última leitura da estação simulada, leituras das últimas 24 h e quando as "
+                         "previsões foram gravadas. Serve ao bloco Operação do dashboard.",
+             responses={503: {"description": "Banco das leituras fora do ar."}})
+    def operacao(request: Request):
+        r, m = repo(request), modelo(request)
+        try:
+            dados = r.operation()
+        except SensorDbUnavailable as erro:
+            raise HTTPException(503, str(erro))
+        try:
+            semana_base = pd.Timestamp(r.predictions()["week_start"].max()).date()
+        except PredictionsUnavailable:
+            semana_base = None
+        sensor_ok = r.sensor_db_ok()
+        return OperacaoResponse(status="ok" if sensor_ok and r.predictions_available() else "degradado",
+                                modelo=m.meta["model_name"], versao_modelo=m.version, origem_modelo=m.source,
+                                semana_base_previsao=semana_base, **dados)
 
     @app.get("/model", response_model=ModelInfo, tags=["Modelo"], summary="Metadados do modelo")
     def model_info(request: Request):

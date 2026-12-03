@@ -394,6 +394,29 @@ def comparison_chart(info: dict):
     return figura
 
 
+def operation_block() -> None:
+    """Estado de funcionamento: API, banco, ingestão e previsões (GET /operacao)."""
+    st.subheader("Operação")
+    try:
+        op = get("/operacao")
+    except ApiError as erro:
+        st.warning(f"Indicadores de operação indisponíveis: {erro.detail}")
+        return
+    ui.render(ui.kpi_grid([
+        ui.kpi_card("API", "ok" if op["status"] == "ok" else "degradada", "estado de /health", texto=True),
+        ui.kpi_card("Última leitura da estação", data.format_datetime(op["ultima_leitura_utc"]), "horário UTC", texto=True),
+        ui.kpi_card("Leituras válidas em 24 h", str(op["leituras_validas_24h"]),
+                    f"{op['leituras_validas_total']} no total, {op['leituras_invalidas_total']} inválidas")]))
+    with st.container(border=True, key="card_operacao"):
+        ui.render(ui.card_title("Previsões e modelo em uso", "para saber se o pipeline está rodando"))
+        st.write(f"Modelo: {op['modelo']} ({op['origem_modelo']}), versão no Registry: {op['versao_modelo'] or 'arquivo local'}.")
+        st.write(f"Semana base da previsão: {data.format_date(op['semana_base_previsao'])}. Última previsão em lote gravada "
+                 f"no banco: {data.format_datetime(op['ultima_previsao_em_lote_em'])}. Última inferência ao vivo: "
+                 f"{data.format_datetime(op['ultima_inferencia_ao_vivo_em'])}. Semana mais recente agregada do sensor: "
+                 f"{data.format_date(op['ultima_semana_agregada'])}.")
+        st.caption("A execução do DAG semanal aparece na interface do Airflow; aqui as datas vêm do banco.")
+
+
 def tab_modelo(info: dict) -> None:
     st.subheader("Modelo")
     ui.render(ui.kpi_grid([
@@ -423,6 +446,7 @@ def tab_modelo(info: dict) -> None:
         ui.render(ui.card_title("RandomForest versus persistência", "validação e teste, lado a lado"))
         st.dataframe(ui.comparison_table_view(data.model_comparison_table(info)), hide_index=True, width="stretch")
     st.warning("**Limitações**\n\n" + "\n".join(f"- {t}" for t in data.LIMITATIONS))
+    operation_block()
 
 
 def main() -> None:
