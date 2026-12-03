@@ -77,7 +77,7 @@
 MLflow, Airflow (DAG semanal), MQTT com Mosquitto, Postgres, FastAPI, dashboard em Streamlit, tudo subindo com um único docker compose up. O modelo é salvo com joblib, e a versão do scikit-learn deve ser a mesma em todos os containers.
 
 ## Estrutura de pastas planejada
-src/ (config.py, dados, features, rótulos, validação, modelos, treino, predição), api/, app/, dags/, embedded/ (README; o publicador está em src/api_publisher.py e scripts/sim_publisher.py), docker/, notebooks/, reports/, docs/, tests/.
+src/ (config.py, dados, features, rótulos, validação, modelos, treino, predição), api/, app/, dags/, embedded/ (publicador da estação simulada: embedded/sim_publisher.py, com a lógica em src/api_publisher.py; scripts/sim_publisher.py é só atalho), docker/, notebooks/, reports/, docs/, tests/.
 
 ## Convenções
 - Python 3.11. SEED = 42. Constantes e caminhos centralizados em src/config.py.
@@ -107,7 +107,7 @@ src/ (config.py, dados, features, rótulos, validação, modelos, treino, predi�
 - Uma imagem só (`Dockerfile`, python:3.11-slim, usuário sem privilégios), com `requirements-runtime.txt` e scikit-learn fixado em 1.9.1 (igual a `model_meta.json`; um teste confere). `models/` e `data/processed/` entram na API por montagem somente leitura.
 - Portas: Postgres e MLflow só em 127.0.0.1. O Postgres do host já ocupava a 5432 nesta máquina, então a porta publicada é `POSTGRES_HOST_PORT` (padrão 5433). Dentro da rede do compose continua 5432.
 - MLflow com `--workers 1` e `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`: com os padrões ele subia vários workers e consumidores de jobs e passava de 2,4 GiB; assim fica perto de 370 MiB.
-- O dashboard lê `SENSOR_FONTE` do ambiente do compose; com a estação simulada, suba com `SENSOR_FONTE=open-meteo docker compose --profile demo up -d` (padrão; `simulado` só para o modo sintético offline) (um serviço de perfil não consegue mudar o ambiente de outro). `scripts/sim_publisher.py` usa a API Open-Meteo por padrão (`--source api`); `--source synthetic` gera valores sorteados e serve só como fallback offline.
+- O dashboard lê `SENSOR_FONTE` do ambiente do compose; com a estação simulada, suba com `SENSOR_FONTE=open-meteo docker compose --profile demo up -d` (padrão; `simulado` só para o modo sintético offline) (um serviço de perfil não consegue mudar o ambiente de outro). `embedded/sim_publisher.py` usa a API Open-Meteo por padrão (`--source api`); `--source synthetic` gera valores sorteados e serve só como fallback offline.
 - A API carrega o modelo uma vez na partida: depois de rodar o seed pela primeira vez, reinicie a API (`docker compose restart api`), senão ela fica no fallback do joblib.
 
 ## Decisões do Airflow (passo 14)
@@ -133,7 +133,7 @@ src/ (config.py, dados, features, rótulos, validação, modelos, treino, predi�
 
 ## Decisões da estação simulada (Open-Meteo)
 - Decisão do professor orientador (25/11/2026): o projeto não usa ESP32 nem hardware. A aquisição é uma estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT. Texto padrão: "estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT". Sensores reais ficam como trabalho futuro.
-- Fluxo: API Open-Meteo -> publicador (`src/api_publisher.py`, `scripts/sim_publisher.py --source api`) -> MQTT/Mosquitto -> ingestor -> Postgres -> sensor_weekly -> `src/export_sensor_csv.py` -> `data/processed/sensor_semanal.csv`. Contrato do payload e tópico não mudaram. Esse CSV NÃO entra no treino.
+- Fluxo: API Open-Meteo -> publicador (`src/api_publisher.py`, `embedded/sim_publisher.py --source api`) -> MQTT/Mosquitto -> ingestor -> Postgres -> sensor_weekly -> `src/export_sensor_csv.py` -> `data/processed/sensor_semanal.csv`. Contrato do payload e tópico não mudaram. Esse CSV NÃO entra no treino.
 - Coordenadas por estação em `config/stations_bairros.json` (chave "coordinates"). Timestamp publicado = instante da consulta (UTC); rainfall_mm = precipitação do bloco de 15 min da API, contada uma vez; battery_voltage é valor fixo sem sentido físico (4.0). Máximo de 1 chamada por estação por minuto, timeout e repetição com espera crescente; falha da API pula a leitura. Backfill horário de 7 dias via `past_days`.
 - Open-Meteo: crédito obrigatório "Weather data by Open-Meteo.com" (https://open-meteo.com) em README, docs/DADOS.md e rodapé do dashboard. A precipitação é de modelo/reanálise, não observação, e a API gratuita é só para uso não comercial.
 - Testes nunca acessam a internet (a API é simulada com mocks). `SENSOR_FONTE` padrão é `open-meteo`.
@@ -150,3 +150,9 @@ src/ (config.py, dados, features, rótulos, validação, modelos, treino, predi�
 - O professor pede o modelo integrado ao pipeline consumindo dados novos do simulador. `src/predict_live.py` (`python -m src.predict_live`): série semanal do município de `sensor_weekly` (só semanas completas domingo a sábado em Recife; temperatura e umidade ponderadas por leituras; chuva = média entre bairros da soma semanal; semana sem leitura vira nula) -> `features.climate_features` -> sobrescreve só as colunas de clima das features de `predict_batch.latest_features` (casos continuam os da última semana do painel real) -> champion -> `predictions_live.csv` e tabela `predictions_live` (só a execução mais recente).
 - É DEMONSTRAÇÃO do pipeline: escala de clima diferente do treino (ERA5/InfoDengue x Open-Meteo em ponto) e semana base dos casos (PANEL_END) defasada do clima. Treino, teste, limiares e métricas não mudam; a previsão oficial segue sendo `predict_batch`. API `/predictions/live` (campo `aviso` fixo, 503 sem execução); aba Sensor do dashboard mostra a seção com o aviso; DAG `antecedengue_semanal`, tarefa `inferencia_ao_vivo` depois de `agrega_sensor`.
 - O compose carrega 80 dias de histórico horário (`--backfill-dias 80`, máximo da API 92) para existirem os lags de até 8 semanas. Rastreabilidade dos requisitos: `docs/REQUISITOS_ML.md`.
+
+## Decisões do comando único e da operação
+- `docker compose up --build -d` sobe tudo (sem perfis): Mosquitto, Postgres, MLflow, `seed-mlflow` (a API espera ele terminar), ingestor, `sensor-sim`, `sensor-agg` (agrega e roda a inferência ao vivo a cada 10 min), API, dashboard e Airflow. Só `trainer` (perfil `train`) e `export-sensor` (perfil `export`) ficam sob demanda.
+- O publicador da estação simulada mora em `embedded/sim_publisher.py` (lógica em `src/api_publisher.py`); `scripts/sim_publisher.py` é atalho de compatibilidade. A imagem copia `embedded/`.
+- `GET /operacao` e o bloco "Operação" da aba Modelo mostram saúde, última leitura, leituras válidas em 24 h e datas de gravação das previsões. Não há dado do Airflow ali (a execução do DAG aparece na interface do Airflow).
+- Experimento 06 (`06-ilustracao-kfold-aleatorio`, `src/ilustracao_kfold.py`): ilustração do vazamento do k-fold aleatório, só treino + validação, nunca usada na seleção. `src/figura_estabilidade_cv.py` gera a figura de estabilidade por fold só de resultados salvos.

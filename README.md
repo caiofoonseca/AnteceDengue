@@ -41,6 +41,10 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 Saídas: `reports/metricas_comparacao.csv` (experimento 02), `reports/metricas_baseline.csv` (experimento 01), `reports/importancia_rf.csv` e figuras em `reports/figuras/`. Os experimentos treinam no treino e avaliam na validação; o conjunto de teste fica bloqueado em código (`TestSetLocked`).
 
+### Ilustração: k-fold aleatório x CV temporal (experimento 06)
+
+`python -m src.ilustracao_kfold` calcula o F1-macro do RandomForest final com `StratifiedKFold` embaralhado sobre treino + validação (nunca o teste) e compara com a CV de janela expansiva nos mesmos dados. É só ilustração do vazamento do futuro, não é usada para selecionar modelo; fica no MLflow como `06-ilustracao-kfold-aleatorio` e em `reports/ilustracao_kfold.json` e `reports/figuras/ilustracao_kfold_vs_temporal.png`. Resultado: F1-macro 0,622 no k-fold aleatório contra 0,607 na CV temporal (folds 2 a 5), diferença de +0,015: o otimismo é pequeno porque o modelo é bastante regularizado, mas o k-fold aleatório esconde a variação entre períodos (desvio entre folds 0,003 contra 0,027). `python -m src.figura_estabilidade_cv` gera `reports/figuras/cv_estabilidade_folds.png` a partir de `reports/busca_*.csv` (sem treinar nada).
+
 ### Otimização e avaliação final (passo 7)
 
 `--exp 03` grava `reports/modelo_escolhido.json`, `reports/otimizacao_resumo.md` e `reports/busca_*.csv`. `--final` grava `reports/teste_final.json` e `.md`, `models/best_model.joblib`, `models/model_meta.json` e registra o modelo `antecedengue-risk-classifier` com o alias `champion`. Se `teste_final.json` já existir, `--final` se recusa a rodar; `--force-reeval` ignora a trava, mas reavaliar o teste invalida a conclusão.
@@ -68,7 +72,7 @@ Grava `data/processed/predictions_latest.csv` (um bairro por linha, ordenado por
 
 ## Estação simulada: Open-Meteo, MQTT e agregação semanal
 
-Não há sensor físico nem ESP32 (indicacao de Daniel Bezerra, 25/11/2026): a aquisição é uma **estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT**. Fluxo: API Open-Meteo -> publicador (`scripts/sim_publisher.py`, `--source api`, padrão) -> MQTT/Mosquitto -> ingestor -> Postgres -> `sensor_weekly` -> `data/processed/sensor_semanal.csv`. Sensores reais ficam como trabalho futuro. São 8 estações simuladas (`recife-001` a `recife-008`: BOA VIAGEM, VARZEA, BOA VISTA, CASA FORTE, IPUTINGA, PINA, AFOGADOS e IBURA), com coordenadas do centroide de cada bairro calculado a partir de `app/assets/bairros.geojson`; cada estação faz no máximo 1 consulta por minuto à Open-Meteo.
+Não há sensor físico nem ESP32 (indicacao de Daniel Bezerra, 25/11/2026): a aquisição é uma **estação simulada alimentada por dados da API Open-Meteo, publicados via MQTT**. Fluxo: API Open-Meteo -> publicador (`embedded/sim_publisher.py`, `--source api`, padrão) -> MQTT/Mosquitto -> ingestor -> Postgres -> `sensor_weekly` -> `data/processed/sensor_semanal.csv`. Sensores reais ficam como trabalho futuro. São 8 estações simuladas (`recife-001` a `recife-008`: BOA VIAGEM, VARZEA, BOA VISTA, CASA FORTE, IPUTINGA, PINA, AFOGADOS e IBURA), com coordenadas do centroide de cada bairro calculado a partir de `app/assets/bairros.geojson`; cada estação faz no máximo 1 consulta por minuto à Open-Meteo.
 
 As leituras NÃO entram no treino nem na previsão oficial (`predictions_latest.csv`). Elas alimentam o dashboard e uma **inferência ao vivo de demonstração** (`python -m src.predict_live`, tarefa `inferencia_ao_vivo` do DAG semanal, `GET /predictions/live`): o champion recebe os casos da última semana do painel real e o clima semanal da estação simulada. É demonstração do pipeline, não previsão operacional (escala de clima diferente da do treino e semana base de casos defasada). Rastreabilidade dos requisitos de ML: `docs/REQUISITOS_ML.md`. A precipitação da Open-Meteo vem de modelo/reanálise, não é observação, e a API gratuita é só para uso não comercial. **Weather data by [Open-Meteo.com](https://open-meteo.com)** (CC BY 4.0).
 
@@ -124,23 +128,22 @@ O dashboard consome só a API. Em dois terminais, com o ambiente virtual ativo:
 uvicorn api.main:app --port 8000
 streamlit run app/dashboard.py
 ```
-Abre em http://localhost:8501 com seis abas: Mapa de risco, Ranking, Bairro, Projeção 2026, Sensor e Modelo. Variáveis: `API_URL` (padrão `http://localhost:8000`) e `SENSOR_FONTE` (`open-meteo` por padrão: a aba Sensor mostra o selo "estação simulada, dados Open-Meteo"; com `simulado`, `teste` ou `sintetico` avisa que os dados são sintéticos). Se a API estiver fora do ar, o dashboard mostra o endereço tentado. O acesso exige login: defina `DASHBOARD_USER` e `DASHBOARD_PASSWORD` no `.env` (sem esses valores, ou com a senha de exemplo, o acesso fica fechado). O login protege só a interface do dashboard; a API (porta 8000) tem as regras dela. A identidade visual (logo em `app/assets/logo.svg`, tema em `.streamlit/config.toml` e `app/assets/style.css`) não usa fontes nem imagens externas.
+Abre em http://localhost:8501 com seis abas: Mapa de risco, Ranking, Bairro, Projeção 2026, Sensor e Modelo. A aba Modelo termina com o bloco **Operação** (estado da API, última leitura da estação, leituras válidas nas últimas 24 h, versão do modelo e quando as previsões foram gravadas), alimentado por `GET /operacao`. Variáveis: `API_URL` (padrão `http://localhost:8000`) e `SENSOR_FONTE` (`open-meteo` por padrão: a aba Sensor mostra o selo "estação simulada, dados Open-Meteo"; com `simulado`, `teste` ou `sintetico` avisa que os dados são sintéticos). Se a API estiver fora do ar, o dashboard mostra o endereço tentado. O acesso exige login: defina `DASHBOARD_USER` e `DASHBOARD_PASSWORD` no `.env` (sem esses valores, ou com a senha de exemplo, o acesso fica fechado). O login protege só a interface do dashboard; a API (porta 8000) tem as regras dela. A identidade visual (logo em `app/assets/logo.svg`, tema em `.streamlit/config.toml` e `app/assets/style.css`) não usa fontes nem imagens externas.
 
 Sempre se fala em "índice de risco" (0 a 100, não calibrado), com a semana base e a semana prevista no topo de cada aba; não é monitoramento em tempo real nem diagnóstico. O mapa usa os limites oficiais dos bairros (`app/assets/bairros.geojson`, ver `docs/DADOS.md`) e os tiles do mapa precisam de internet. Para refazer o GeoJSON: `python scripts/build_bairros_geojson.py`. Para gravar a persistência da validação em `models/model_meta.json` sem retreinar: `python scripts/patch_meta_persistencia.py` (novas execuções de `src.final` já gravam).
 
-## Docker Compose (pilha completa, sem Airflow)
-Serviços: mosquitto (1883), postgres, mlflow (5000), ingestor MQTT, api (8000) e dashboard (8501). Ordem de uso:
+## Docker Compose (comando único: pilha completa)
+Um único comando sobe tudo: Mosquitto (1883), Postgres, MLflow (5000), seed do champion no MLflow, ingestor MQTT, estação simulada (publicador Open-Meteo), agregação semanal e inferência ao vivo (`sensor-agg`, a cada 10 min), API (8000), dashboard (8501) e Airflow (8080, ou `AIRFLOW_HOST_PORT`). Ordem de uso:
 ```
 python scripts/setup_env.py                # cria o .env e gera as senhas (Postgres, Airflow, login do dashboard)
 python scripts/doctor.py                   # confere arquivos, Docker, .env, portas e riscos de configuração
-docker compose up --build -d               # sobe tudo e espera os healthchecks
-docker compose --profile init run --rm seed-mlflow   # registra o champion no MLflow do compose (uma vez)
-docker compose restart api                 # a API passa a carregar o modelo do Registry
+docker compose up --build -d               # COMANDO ÚNICO: sobe tudo e espera os healthchecks
 docker compose ps                          # todos devem estar healthy
 ```
+O seed do MLflow roda sozinho antes da API (`depends_on`), então não há passo manual para registrar o champion. A primeira subida baixa/constrói as imagens (inclui o Airflow) e a estação carrega 80 dias de histórico da Open-Meteo, por isso precisa de internet e leva alguns minutos. `scripts/demo.ps1` e `scripts/demo.sh` fazem o mesmo e imprimem as URLs.
 Pré-requisito: `models/` e `data/processed/` gerados (a API os monta somente leitura).
 
-- Estação simulada (dados da Open-Meteo via MQTT): `docker compose --profile demo up -d` (`SENSOR_FONTE=open-meteo`, padrão). Depois, `docker compose exec api python -m src.sensor_agg` agrega as leituras por semana e bairro e `docker compose --profile export run --rm export-sensor` gera `data/processed/sensor_semanal.csv`. Precisa de internet.
+- Estação simulada (dados da Open-Meteo via MQTT): já sobe no comando único (`SENSOR_FONTE=open-meteo`, padrão). O serviço `sensor-agg` agrega as leituras e roda a inferência ao vivo sozinho; para forçar, `docker compose exec api python -m src.sensor_agg` agrega as leituras por semana e bairro e `docker compose --profile export run --rm export-sensor` gera `data/processed/sensor_semanal.csv`. Precisa de internet.
 - Reexecutar os experimentos 01, 02 e 03 (nunca `--final`): `docker compose --profile train run --rm trainer` (relatórios no volume `trainer-reports`).
 - Teste de integração do ingestor contra o Mosquitto do compose: `MQTT_HOST=localhost pytest -m integration`.
 - Postgres do compose em `127.0.0.1:5433` (variável `POSTGRES_HOST_PORT`); MLflow em http://localhost:5000.
@@ -149,10 +152,10 @@ Pré-requisito: `models/` e `data/processed/` gerados (a API os monta somente le
 - **Login do dashboard:** usuário em `DASHBOARD_USER` (padrão `g15`) e senha em `DASHBOARD_PASSWORD` (gerada pelo `setup_env.py`). `DASHBOARD_AUTH=off` desliga o login só para demonstração (padrão: ligado).
 - O Mosquitto aceita conexões anônimas (só para desenvolvimento). A pilha usa cerca de 0,8 GiB no total; nenhum serviço passa de 1 GiB.
 
-## Airflow (perfil `airflow`) e script de demonstração
-O Airflow fica fora da pilha base. Defina no `.env` `AIRFLOW_ADMIN_USER`, `AIRFLOW_ADMIN_PASSWORD`, `AIRFLOW_FERNET_KEY` e `AIRFLOW_SECRET_KEY` (veja `.env.example`) e rode:
+## Airflow e script de demonstração
+O Airflow sobe junto com o comando único. O `setup_env.py` define no `.env` `AIRFLOW_ADMIN_USER`, `AIRFLOW_ADMIN_PASSWORD`, `AIRFLOW_FERNET_KEY` e `AIRFLOW_SECRET_KEY` (veja `.env.example`) e rode:
 ```
-docker compose --profile airflow up --build -d
+docker compose up --build -d
 ```
 A interface abre em http://localhost:8080 (ou na porta de `AIRFLOW_HOST_PORT`). DAGs, em `dags/`:
 

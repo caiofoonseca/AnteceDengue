@@ -42,3 +42,9 @@ Limitações declaradas (também no dashboard e na API):
 - A semana base dos casos (PANEL_END) não coincide com a semana do clima da estação; os casos chegam com atraso.
 - O clima de treino (InfoDengue + ERA5) e o da estação (Open-Meteo em ponto) têm escalas diferentes, sobretudo a chuva.
 - O modelo não foi treinado nem avaliado com dados da estação; por isso a saída ao vivo é demonstração do pipeline, não previsão operacional. O índice de risco (0 a 100) não é calibrado e não é probabilidade de surto.
+
+## Validação ilustrativa e estabilidade por fold
+
+- Experimento `06-ilustracao-kfold-aleatorio` (`python -m src.ilustracao_kfold`): RandomForest final com StratifiedKFold embaralhado em treino + validação (sem teste) contra a CV temporal nos mesmos dados. F1-macro 0,622 contra 0,607 (diferença +0,015). Só ilustração; não entra na seleção. Arquivos: `reports/ilustracao_kfold.json`, `reports/figuras/ilustracao_kfold_vs_temporal.png`.
+- Estabilidade por fold: `reports/figuras/cv_estabilidade_folds.png` (F1-macro por fold do melhor candidato de RandomForest e de LogisticRegression, a partir de `reports/busca_*.csv`).
+- `mlruns/` e `mlflow.db` não são versionados (`.gitignore`): o MLflow é local e reproduzível com `python -m src.train --exp 01/02/03`; o compose tem o próprio MLflow, alimentado por `scripts/seed_mlflow.py`.

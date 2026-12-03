@@ -92,3 +92,7 @@ O Claude Code implementou a projeção sazonal mensal (`src/projecao.py`, endpoi
 ### 26/11/2026: inferência ao vivo e rastreabilidade dos requisitos de ML
 
 O Claude Code implementou `src/predict_live.py` (clima da estação simulada + casos do painel real), a tabela `predictions_live`, o endpoint `/predictions/live`, a seção de demonstração na aba Sensor, a tarefa `inferencia_ao_vivo` no DAG semanal, o aumento do histórico do publicador para 80 dias, o documento `docs/REQUISITOS_ML.md` e os testes correspondentes.
+
+### 03/12/2026: auditoria contra a especificação de AM
+
+O Claude Code auditou o repositório contra a especificação: tornou o `docker compose up` o comando único (sem perfis, com seed do MLflow antes da API e serviço `sensor-agg`), moveu o publicador para `embedded/`, criou `GET /operacao` e o bloco Operação do dashboard, o experimento 06 (k-fold aleatório como ilustração, sem usar o teste) e a figura de estabilidade por fold; executou o notebook de EDA, testou o download com refresh do portal em diretório temporário (13 arquivos idênticos aos já usados) e atualizou a documentação e os testes.
