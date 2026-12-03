@@ -404,7 +404,7 @@ def operation_block() -> None:
         return
     ui.render(ui.kpi_grid([
         ui.kpi_card("API", "ok" if op["status"] == "ok" else "degradada", "estado de /health", texto=True),
-        ui.kpi_card("Última leitura da estação", data.format_datetime(op["ultima_leitura_utc"]), "horário UTC", texto=True),
+        ui.kpi_card("Última leitura da estação", data.format_datetime(op["ultima_leitura_utc"]), "horário de Recife", texto=True),
         ui.kpi_card("Leituras válidas em 24 h", str(op["leituras_validas_24h"]),
                     f"{op['leituras_validas_total']} no total, {op['leituras_invalidas_total']} inválidas")]))
     with st.container(border=True, key="card_operacao"):
@@ -414,7 +414,8 @@ def operation_block() -> None:
                  f"no banco: {data.format_datetime(op['ultima_previsao_em_lote_em'])}. Última inferência ao vivo: "
                  f"{data.format_datetime(op['ultima_inferencia_ao_vivo_em'])}. Semana mais recente agregada do sensor: "
                  f"{data.format_date(op['ultima_semana_agregada'])}.")
-        st.caption("A execução do DAG semanal aparece na interface do Airflow; aqui as datas vêm do banco.")
+        st.caption("Horários em horário de Recife (America/Recife); o banco e a API guardam UTC. A execução do DAG semanal "
+                   "aparece na interface do Airflow; aqui as datas vêm do banco.")
 
 
 def tab_modelo(info: dict) -> None:

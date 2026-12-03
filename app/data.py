@@ -12,6 +12,7 @@ CLASS_TEXT = {"baixo": "Baixo", "medio": "Médio", "alto": "Alto"}
 COLOR_SCALE = "Oranges"
 RISK_RANGE = (0, 100)
 GEOJSON_PATH = Path(__file__).resolve().parent / "assets" / "bairros.geojson"
+DISPLAY_TIMEZONE = "America/Recife"
 SENSOR_TEST_SOURCES = ("simulado", "simulador", "teste", "sintetico", "sintético")
 SENSOR_API_SOURCES = ("open-meteo", "openmeteo", "api")
 
@@ -24,10 +25,15 @@ def format_date(valor) -> str:
 
 
 def format_datetime(valor) -> str:
-    """'2026-11-26T17:24:44' -> '26/11/2026 17:24'; sem valor, 'sem registro'."""
+    """Instante em UTC (ingênuo ou com fuso) -> 'dd/mm/aaaa HH:MM' no horário de Recife; sem valor, 'sem registro'.
+
+    O banco e a API continuam em UTC; a conversão é só de exibição.
+    """
     if valor is None or pd.isna(valor):
         return "sem registro"
-    return pd.to_datetime(valor).strftime("%d/%m/%Y %H:%M")
+    instante = pd.to_datetime(valor)
+    instante = instante.tz_localize("UTC") if instante.tzinfo is None else instante.tz_convert("UTC")
+    return instante.tz_convert(DISPLAY_TIMEZONE).strftime("%d/%m/%Y %H:%M")
 
 
 def weeks_notice(week_start, target_week) -> str:

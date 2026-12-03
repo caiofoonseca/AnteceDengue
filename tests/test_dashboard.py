@@ -587,7 +587,8 @@ def test_bloco_operacao_mostra_indicadores(monkeypatch):
     at = rodar()
     assert not at.exception
     textos = " ".join(m.value for m in at.markdown) + " ".join(s.value for s in at.subheader)
-    assert "Operação" in textos and "192" in textos and "26/11/2026 17:24" in textos
+    assert "Operação" in textos and "192" in textos and "26/11/2026 14:24" in textos and "26/11/2026 17:24" not in textos
+    assert "horário de Recife" in textos + " ".join(c.value for c in at.caption)
     assert any("sem registro" in m.value for m in at.markdown)
 
 
@@ -596,3 +597,10 @@ def test_bloco_operacao_com_banco_fora_avisa(monkeypatch):
     at = rodar()
     assert not at.exception
     assert any("Indicadores de operação indisponíveis" in w.value for w in at.warning)
+
+
+def test_horario_de_recife_converte_de_utc():
+    assert data.format_datetime("2026-11-26T17:24:44") == "26/11/2026 14:24"
+    assert data.format_datetime("2026-11-26T02:30:00Z") == "25/11/2026 23:30"
+    assert data.format_datetime(pd.Timestamp("2026-12-03 03:00", tz="UTC")) == "03/12/2026 00:00"
+    assert data.format_datetime(None) == "sem registro"
