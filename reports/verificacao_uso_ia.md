@@ -1,5 +1,7 @@
 # Verificação das afirmações do USO_DE_IA.md e do diário do projeto
 
+> **Atualização de 09/12/2026:** este relatório é um registro datado de 24/11/2026 e o corpo abaixo não foi alterado. Desde então, a divergência do `secrets.h` foi resolvida (`secrets.h` e `**/secrets.h` estão no `.gitignore`) e os resíduos `teste-*` do banco do sensor foram apagados. As menções à equipe do ESP32 e à pasta `embedded/` vazia estão obsoletas: em 25/11/2026 o professor de ML decidiu que o projeto não usa hardware, e `embedded/` hoje contém o publicador da estação simulada (Open-Meteo via MQTT). Os números de teste (itens 1 e 2) foram reconferidos na auditoria de 09/12/2026 e seguem iguais.
+
 Gerado em 24/11/2026. Nada de código nem o `docs/USO_DE_IA.md` foi alterado. Os números foram recalculados a partir de `data/processed/panel.csv`, `data/processed/clima_semanal.csv`, `models/` e do `mlflow.db`, sem usar os relatórios como fonte.
 
 **Teste final não reavaliado.** Para o item 6 só li datas e tamanhos do conjunto de teste (nenhum alvo, nenhuma previsão). As métricas de teste do item 1 foram apenas comparadas entre os dois arquivos já gravados.
