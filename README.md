@@ -3,7 +3,8 @@ Previsão de risco de dengue por bairro do Recife (ML + MLOps) — Projeto G15, 
 
 ## Identificação
 
-- **Solução:** AnteceDengue.
+- **Solução:** AnteceDengue (Grupo G15, CESAR School, Projetos 6 e Aprendizado de Máquina).
+- **Professor de Aprendizado de Máquina:** Diego Bezerra.
 - **Integrantes (nome e GitHub):** Caio Fonseca (@caiofoonseca), Artur Souto Maior (@ArturSouto), Erick Belo (@7RICK0), Rodrigo Leal (@Rodrigo1m), Eduardo Roma (@Duduroma), Lui Manso (@luivazmanso7), Guilherme Alencar (@GuilhermeAlencar22).
 - **Site do projeto (Google Sites):** https://sites.google.com/cesar.school/g15antecedengue?usp=sharing
 
