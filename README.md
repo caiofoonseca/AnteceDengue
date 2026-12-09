@@ -121,6 +121,22 @@ pytest -m integration                                     # teste com Mosquitto 
 
 `DATABASE_URL` (Postgres em produção) e `MQTT_HOST`/`MQTT_PORT` vêm do `.env`; use `--database-url sqlite:///sensor.db` para testar localmente.
 
+### Protótipo de aquisição e uso futuro
+
+A parte de aquisição (sistemas embarcados) foi prototipada como uma **estação de coleta de clima por bairro**. Neste repositório ela roda de forma simulada, com dados reais da Open-Meteo, mas o fluxo e o contrato de dados são os mesmos que uma estação física usaria. **Cada estação mede e envia:**
+
+| Campo do contrato MQTT | O que é | Uso no projeto |
+|---|---|---|
+| `temperature_c` | temperatura do ar (°C) | média semanal por bairro, aba Sensor |
+| `relative_humidity` | umidade relativa (%) | média semanal por bairro, aba Sensor |
+| `rainfall_mm` | chuva desde a leitura anterior (mm) | soma semanal por bairro, aba Sensor (gráfico "Chuva total semanal") |
+| `station_id`, `timestamp`, `latitude`, `longitude` | identificação, instante (UTC) e posição | ligam a leitura ao bairro (`config/stations_bairros.json`) |
+| `battery_voltage` | tensão da bateria | só faz sentido em hardware real; na simulação é um valor fixo |
+
+**Para que serviria no futuro:** temperatura, umidade e chuva são justamente as variáveis de clima que o modelo usa (`temp_media`, `umid_media`, `chuva_acum`). Estações reais espalhadas pelos bairros dariam clima local e atualizado, em vez do clima único da cidade (InfoDengue e reanálise ERA5, com atraso), e permitiriam alimentar a previsão da semana seguinte com dados recentes. A chuva é a leitura mais valiosa, porque varia muito de um bairro para outro.
+
+**O que NÃO acontece hoje:** as leituras não entram no treino nem na previsão oficial. Elas aparecem só no dashboard e na inferência ao vivo de demonstração. Usá-las no modelo exigiria acumular meses de histórico das estações e retreinar com essas variáveis; trocar a estação simulada por uma física exige apenas publicar no mesmo tópico e formato MQTT, sem mudar o ingestor, o banco, a API nem o dashboard.
+
 ## Projeção sazonal de 2026 (por bairro e mês)
 
 Por orientação do professor, além da previsão semanal (treino até jul/2024, validação ago/2024 a fev/2025, teste fev a ago/2025), o projeto traz uma **projeção sazonal mensal de risco para 2026**. Não existem casos reais de 2026: é a projeção do **padrão sazonal do histórico**, não uma previsão verificada e não é número exato de casos. Não captura surtos e não usa clima futuro. O modelo semanal, o teste final e as métricas já reportadas não mudam.

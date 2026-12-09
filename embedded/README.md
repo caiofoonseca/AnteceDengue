@@ -8,6 +8,6 @@ A aquisição é uma estação simulada alimentada por dados da API Open-Meteo, 
 - contrato do payload e tópico `antecedengue/estacoes/<station_id>/leituras` inalterados (ver CLAUDE.md);
 - estações e coordenadas em `config/stations_bairros.json`.
 
-Sensores reais ficam como trabalho futuro.
+Sensores reais ficam como trabalho futuro. O que cada estação mede (temperatura, umidade e chuva) e para que serviria está em "Protótipo de aquisição e uso futuro" no README da raiz.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com). A precipitação é de modelo/reanálise; a API gratuita é só para uso não comercial.
