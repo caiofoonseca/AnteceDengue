@@ -151,7 +151,7 @@ curl "http://localhost:8000/predictions/latest?classe=alto&top=10"
 curl "http://localhost:8000/bairros"
 curl "http://localhost:8000/bairros/boa%20viagem"
 curl "http://localhost:8000/sensor/weekly?bairro=BOA%20VIAGEM&desde=2025-02-01"
-curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "@exemplo_features.json"
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "@exemplo_features.json"   # corpo: {"rows": [{<as 27 features de GET /model>}]}
 ```
 
 `risk_score` é um índice de ordenação de 0 a 100, não calibrado (não é probabilidade de surto). As leituras do sensor são exibidas mas não entram na previsão. Variáveis: `DATABASE_URL` (banco do sensor), `API_CORS_ORIGINS` (origens do dashboard, separadas por vírgula).
