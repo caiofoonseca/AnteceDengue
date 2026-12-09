@@ -186,6 +186,16 @@ def test_predict_valor_invalido_da_422(client, ambiente):
     assert client.post("/predict", json={}).status_code == 422
 
 
+def test_predict_contagem_negativa_da_422(client, ambiente):
+    meta = ambiente[2]
+    linha = {**exemplo(meta), "casos_t": -5}
+    r = client.post("/predict", json={"rows": [linha]})
+    assert r.status_code == 422
+    assert [d["feature"] for d in r.json()["detail"]] == ["casos_t"]
+    ok = {**exemplo(meta), "tendencia": -2, "cidade_var_semanal": -10}
+    assert client.post("/predict", json={"rows": [ok]}).status_code == 200
+
+
 def test_sensor_weekly_e_filtros(client):
     todos = client.get("/sensor/weekly").json()
     assert todos["total"] == 3 and "não entram na previsão" in todos["nota"]

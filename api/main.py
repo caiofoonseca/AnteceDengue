@@ -26,6 +26,8 @@ from src import config
 
 log = logging.getLogger("api")
 
+NAO_NEGATIVAS = ("casos_", "cidade_total_t", "cidade_lag", "chuva_acum")
+
 DESCRICAO = (
     "Previsão de risco de dengue por bairro do Recife para a semana seguinte (t+1).\n\n"
     "**Atenção:** `risk_score` é um índice de ordenação de 0 a 100 (50*prob_medio + 100*prob_alto), "
@@ -199,6 +201,8 @@ def create_app(loaded: LoadedModel | None = None, repository: Repository | None 
                     problemas.append({"linha": i, "feature": f, "problema": f"valor inválido (esperado número): {v!r}"})
                 elif not math.isfinite(v):
                     problemas.append({"linha": i, "feature": f, "problema": "valor não finito"})
+                elif v < 0 and f.startswith(NAO_NEGATIVAS):
+                    problemas.append({"linha": i, "feature": f, "problema": "valor negativo (contagem ou chuva não pode ser < 0)"})
                 vetor.append(v)
             valores.append(vetor)
         if problemas:
