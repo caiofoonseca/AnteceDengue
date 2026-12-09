@@ -46,7 +46,7 @@ Projeto AnteceDengue (G15), CESAR School. Ferramenta: Claude Code (modelo Claude
 
 ## Passo 10 — Ingestor MQTT e agregação semanal (24/11/2026)
 - **O que o Claude Code fez:** criou `src/db.py` (tabelas sensor_readings e sensor_weekly, inserção idempotente), `src/ingest_mqtt.py` (parse_payload puro, cliente paho-mqtt v2 com QoS 1 e reconexão), `src/sensor_agg.py` (agregação semanal no fuso de Recife), `src/stations.py` e `config/stations_bairros.json`, `scripts/demo_sensor.py`, os testes (SQLite em memória, mais um teste de integração com Mosquitto que é pulado sem broker), o README e as decisões no CLAUDE.md. Instalou paho-mqtt, psycopg2-binary, SQLAlchemy e tzdata no venv e os incluiu no requirements.txt. A pasta embedded/ só tinha um .gitkeep, então nada dela foi reaproveitado e nada foi criado lá.
-- **Verificação humana:** o Caio deve trocar os station_id de exemplo pelos reais do documento de alinhamento e conferir o contrato do JSON com a equipe de embarcados. O teste de integração com Mosquitto não foi executado (sem broker nesta máquina).
+- **Verificação humana:** o Caio deveria conferir o contrato do JSON. Nota de 09/12/2026: a parte de trocar os station_id e alinhar com a equipe de embarcados ficou obsoleta; em 25/11/2026 o professor de ML decidiu que não há hardware, e as 8 estações simuladas estão em `config/stations_bairros.json`. O teste de integração com Mosquitto não foi executado (sem broker nesta máquina).
 
 ## Passo 11 — API FastAPI (24/11/2026)
 - **O que o Claude Code fez:** criou `api/main.py` (7 endpoints, lifespan que carrega o champion), `api/repository.py` (acesso a CSV e ao banco do sensor), `api/model_store.py`, `api/schemas.py` (modelos Pydantic com descrições em português e exemplos), `tests/test_api.py` e as seções de CLAUDE.md e README. Ao testar a conexão com o Postgres descobriu que o SQLAlchemy 2.1 usaria o driver psycopg 3 em URLs `postgresql://`; corrigiu convertendo para psycopg2 em `src/db.py`. Subiu o uvicorn de verdade e conferiu as respostas.
@@ -59,7 +59,7 @@ Projeto AnteceDengue (G15), CESAR School. Ferramenta: Claude Code (modelo Claude
 ## Passo 13 — Docker Compose (24/11/2026)
 - **O que o Claude Code fez:** criou `Dockerfile`, `.dockerignore`, `requirements-runtime.txt`, `docker-compose.yml` (mosquitto, postgres, mlflow, ingestor, api, dashboard; perfis demo, init e train), `docker/mosquitto.conf`, `scripts/sim_publisher.py` (leituras simuladas), `scripts/seed_mlflow.py`, `tests/test_docker.py`, e atualizou `.env.example`, README e CLAUDE.md. Subiu a pilha de verdade e conferiu healthchecks, `/health`, ingestão, agregação, reconexão do ingestor e consumo de memória.
 - **Problemas encontrados e corrigidos:** (1) a porta 5432 do host já estava ocupada por um Postgres local; a porta publicada virou configurável (5433). (2) O exemplo de entrada do seed tinha colunas extras (bairro, week_start) e quebrava a inferência de assinatura do MLflow; passou a usar só as features do modelo. (3) O MLflow com os padrões consumia 2,45 GiB (vários workers e consumidores de jobs); com `--workers 1` e jobs desligados ficou perto de 370 MiB. (4) Na primeira partida a API cai no joblib porque o Registry ainda está vazio; documentado o `docker compose restart api` depois do seed. (5) O seed tornou-se idempotente para não criar versões repetidas.
-- **Verificação humana:** o Caio deve trocar a senha do `.env`, decidir se o Mosquitto anônimo é aceitável fora da máquina de desenvolvimento (a porta 1883 fica aberta na rede local) e conferir com a equipe de embarcados o endereço do broker. Não há `docker/mosquitto.conf` nem simulador da equipe de embarcados no repositório (pasta `embedded/` vazia), então criei os meus.
+- **Verificação humana:** o Caio deve trocar a senha do `.env`, decidir se o Mosquitto anônimo é aceitável fora da máquina de desenvolvimento (a porta 1883 fica aberta na rede local) e decidir se o Mosquitto anônimo é aceitável. Nota de 09/12/2026: a conferência com a equipe de embarcados ficou obsoleta (sem hardware). Não havia `docker/mosquitto.conf` nem simulador no repositório (pasta `embedded/` vazia), então o Claude Code criou os seus.
 
 ## Passo 14 — Airflow e script de demonstração (24/11/2026)
 - **O que o Claude Code fez:** criou `Dockerfile.airflow`, `requirements-pipeline.txt`, `docker/airflow_init.py`, os serviços `airflow-init`, `airflow-webserver` e `airflow-scheduler` (perfil `airflow`), os DAGs `antecedengue_dados`, `antecedengue_semanal` e `antecedengue_treino` (`dags/`), `src/pipeline_dados.py` (ingestão com pulo de download, validação de qualidade, cópias de segurança e manifesto), `src/monitoring.py`, a tabela `predictions` e a leitura Postgres-primeiro com fallback para CSV na API (`fonte` em `/predictions/latest`), `scripts/demo.ps1`, `scripts/demo.sh`, `.gitattributes` e os testes (`test_dags.py`, `test_pipeline.py`, `test_airflow_compose.py`). Executou os três DAGs de verdade com `airflow dags test` e refez a demonstração do zero com `down -v`.
@@ -85,18 +85,28 @@ Projeto AnteceDengue (G15), CESAR School. Ferramenta: Claude Code (modelo Claude
 
 O Claude Code trocou a fonte do publicador MQTT do ESP32 para a API Open-Meteo (`src/api_publisher.py`, `src/export_sensor_csv.py`), atualizou os textos e escreveu os testes correspondentes.
 
+- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+
 ### 25/11/2026: projeção sazonal 2026
 
 O Claude Code implementou a projeção sazonal mensal (`src/projecao.py`, endpoint `/projecao/2026`, aba "Projeção 2026" do dashboard, figuras e testes) e rodou os backtests A e B.
+
+- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
 
 ### 26/11/2026: inferência ao vivo e rastreabilidade dos requisitos de ML
 
 O Claude Code implementou `src/predict_live.py` (clima da estação simulada + casos do painel real), a tabela `predictions_live`, o endpoint `/predictions/live`, a seção de demonstração na aba Sensor, a tarefa `inferencia_ao_vivo` no DAG semanal, o aumento do histórico do publicador para 80 dias, o documento `docs/REQUISITOS_ML.md` e os testes correspondentes.
 
+- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+
 ### 03/12/2026: auditoria contra a especificação de AM
 
 O Claude Code auditou o repositório contra a especificação: tornou o `docker compose up` o comando único (sem perfis, com seed do MLflow antes da API e serviço `sensor-agg`), moveu o publicador para `embedded/`, criou `GET /operacao` e o bloco Operação do dashboard, o experimento 06 (k-fold aleatório como ilustração, sem usar o teste) e a figura de estabilidade por fold; executou o notebook de EDA, testou o download com refresh do portal em diretório temporário (13 arquivos idênticos aos já usados) e atualizou a documentação e os testes.
 
+- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+
 ### 03/12/2026: identificação, licença e artefatos do MLflow
 
 O Claude Code incluiu no README a identificação (integrantes e site informados pelo grupo), a descrição, a estrutura de pastas e as licenças; criou o `LICENSE` (MIT); corrigiu o nome do professor; e criou `src/mlflow_artefatos.py` para anexar artefatos existentes ao MLflow sem retreinar, com o mesmo registro no `seed-mlflow`.
+
+- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
