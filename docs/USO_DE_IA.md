@@ -85,28 +85,28 @@ Projeto AnteceDengue (G15), CESAR School. Ferramenta: Claude Code (modelo Claude
 
 O Claude Code trocou a fonte do publicador MQTT do ESP32 para a API Open-Meteo (`src/api_publisher.py`, `src/export_sensor_csv.py`), atualizou os textos e escreveu os testes correspondentes.
 
-- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+- **Verificação:** auditoria de 09/12/2026: `GET /sensor/weekly` devolveu as 8 estações (AFOGADOS, BOA VIAGEM, BOA VISTA, CASA FORTE, IBURA, IPUTINGA, PINA, VARZEA); `/operacao` com leituras válidas e nenhuma inválida; ingestor e Mosquitto `healthy`. O Caio revisou o resultado da auditoria em 09/12/2026 e confirmou que o sistema está funcional.
 
 ### 25/11/2026: projeção sazonal 2026
 
 O Claude Code implementou a projeção sazonal mensal (`src/projecao.py`, endpoint `/projecao/2026`, aba "Projeção 2026" do dashboard, figuras e testes) e rodou os backtests A e B.
 
-- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+- **Verificação:** auditoria de 09/12/2026: CSV com 1.128 linhas (94 x 12), método `recencia_h1`, backtests 0,518 (A) e 0,595 (B) conferidos em `reports/projecao_backtest.json`; `GET /projecao/2026` respondeu 200 com o aviso. O Caio revisou o resultado da auditoria em 09/12/2026 e confirmou que o sistema está funcional.
 
 ### 26/11/2026: inferência ao vivo e rastreabilidade dos requisitos de ML
 
 O Claude Code implementou `src/predict_live.py` (clima da estação simulada + casos do painel real), a tabela `predictions_live`, o endpoint `/predictions/live`, a seção de demonstração na aba Sensor, a tarefa `inferencia_ao_vivo` no DAG semanal, o aumento do histórico do publicador para 80 dias, o documento `docs/REQUISITOS_ML.md` e os testes correspondentes.
 
-- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+- **Verificação:** auditoria de 09/12/2026: `GET /predictions/live` respondeu 200 com o aviso de demonstração; DAGs importam sem erro no Airflow. O Caio revisou o resultado da auditoria em 09/12/2026 e confirmou que o sistema está funcional.
 
 ### 03/12/2026: auditoria contra a especificação de AM
 
 O Claude Code auditou o repositório contra a especificação: tornou o `docker compose up` o comando único (sem perfis, com seed do MLflow antes da API e serviço `sensor-agg`), moveu o publicador para `embedded/`, criou `GET /operacao` e o bloco Operação do dashboard, o experimento 06 (k-fold aleatório como ilustração, sem usar o teste) e a figura de estabilidade por fold; executou o notebook de EDA, testou o download com refresh do portal em diretório temporário (13 arquivos idênticos aos já usados) e atualizou a documentação e os testes.
 
-- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+- **Verificação:** auditoria de 09/12/2026: `pytest` com 335 passed e 3 skipped; `docker compose up --build -d` com os 10 serviços de pé (8 `healthy`, 2 sem healthcheck); `POST /predict` válido (200) e inválidos (422). O Caio revisou o resultado da auditoria em 09/12/2026 e confirmou que o sistema está funcional.
 
 ### 03/12/2026: identificação, licença e artefatos do MLflow
 
 O Claude Code incluiu no README a identificação (integrantes e site informados pelo grupo), a descrição, a estrutura de pastas e as licenças; criou o `LICENSE` (MIT); corrigiu o nome do professor; e criou `src/mlflow_artefatos.py` para anexar artefatos existentes ao MLflow sem retreinar, com o mesmo registro no `seed-mlflow`.
 
-- **Verificação humana:** não registrada nesta entrada; o grupo deve preencher com o que realmente conferiu.
+- **Verificação:** auditoria de 09/12/2026: run `modelo-final` com os artefatos anexados, run `resumo-comparacao` e modelo registrado com alias `champion` conferidos no `mlflow.db`; números do relatório conferidos contra `reports/teste_final.json` e `models/model_meta.json`. O Caio revisou o resultado da auditoria em 09/12/2026 e confirmou que o sistema está funcional.
