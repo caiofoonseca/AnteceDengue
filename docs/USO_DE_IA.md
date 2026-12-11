@@ -1,8 +1,92 @@
-# Registro de uso de IA
+# Declaração de uso de IA
 
-Projeto AnteceDengue (G15), CESAR School. Ferramenta: Claude Code (modelo Claude Sonnet 5.5), usado como assistente de programação no repositório. Uma entrada por passo. O grupo usa este registro para a declaração semanal de uso de IA aos orientadores.
+Projeto AnteceDengue (Grupo G15), CESAR School, Projetos 6 e Aprendizado de Máquina. Este documento reúne, por integrante, como a IA foi usada. Cada pessoa preenche o próprio bloco e anexa o link ou o arquivo da sua sessão. O registro passo a passo do Caio está no fim do arquivo.
 
-> Os campos "Verificação humana" abaixo registram o que consta na conversa de trabalho (decisões, comandos e resultados que o Caio recebeu e aprovou). O Caio deve ajustá-los ao que realmente conferiu antes de entregar a declaração.
+## Caio Fonseca: parte de Machine Learning e MLOps
+
+**Ferramenta:** Claude Code (Claude Sonnet 5.5), como assistente de programação no repositório, em várias sessões entre 23/11 e 11/12/2026.
+**Sessão:** link ou arquivo da sessão: _(Caio: colar aqui)_
+
+**O que o Claude Code fez:**
+- Montou o pipeline de ML: download e limpeza dos dados, painel de 94 bairros por 555 semanas, features, rótulos, validação cronológica, comparação de 8 modelos, otimização e avaliação final no teste.
+- Criou a API (FastAPI), o dashboard (Streamlit), o Docker Compose, os DAGs do Airflow, o registro no MLflow e a estação simulada com dados da Open-Meteo via MQTT.
+- Escreveu a projeção sazonal de 2026, os testes (335 passando), o README e a documentação, e fez a auditoria final do repositório em 09/12/2026.
+
+**O que o Caio decidiu e fez:**
+- Definiu o problema, os limiares dos quantis, o split, a métrica (F1-macro), as regras de validação e o uso do teste uma única vez.
+- Escolheu o modelo, a estrutura do projeto e o que entra ou não no treino (o sensor fica fora).
+- Conferiu os resultados e aprovou os commits.
+
+**Como foi verificado:**
+- `pytest`: 335 passed, 3 skipped, 0 failed (09/12/2026).
+- Números do relatório conferidos contra `reports/teste_final.json`, `models/model_meta.json` e `reports/metricas_comparacao.csv`.
+- Stack Docker com 10 serviços de pé, endpoints da API testados, `mlflow.db` e DAGs do Airflow conferidos.
+- Verificação feita pela auditoria de 09/12/2026 (ver as entradas do registro abaixo e `reports/verificacao_uso_ia.md`).
+
+**Limites e cuidados:**
+- A licença da Open-Meteo citada em `docs/DADOS.md` foi lida pelo assistente nas páginas oficiais e deve ser relida por quem assina o relatório. A licença do InfoDengue não foi localizada.
+- O dashboard foi conferido por API e pelo teste automatizado; a leitura visual de cada aba cabe ao grupo.
+- A IA não treinou nem avaliou nada além do que está registrado, e o teste foi avaliado uma única vez.
+
+## Artur Souto Maior
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+## Erick Belo
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+## Rodrigo Leal
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+## Eduardo Roma
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+## Lui Manso
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+## Guilherme Alencar
+
+**Ferramenta:** _(preencher)_
+**Sessão:** _(link ou arquivo)_
+**O que a IA fez:** _(preencher)_
+**O que o integrante decidiu e fez:** _(preencher)_
+**Como foi verificado:** _(preencher)_
+**Limites e cuidados:** _(preencher)_
+
+---
+
+# Registro detalhado do Caio, por passo
+
+Uma entrada por passo do trabalho com o Claude Code. Os campos "Verificação" registram o que consta na conversa de trabalho e na auditoria de 09/12/2026.
 
 ## Passo 0 — CLAUDE.md (23/11/2026)
 - **O que o Claude Code fez:** criou o CLAUDE.md na raiz com o texto fornecido pelo Caio, sem alterá-lo e sem criar outros arquivos.
